@@ -1,96 +1,123 @@
+# Magazine Infos : gestion des rédacteurs
 
-# Documentation du projet — Magazine Infos : Gestion des rédacteurs
+Application Flutter (Android) de gestion des rédacteurs du magazine numérique
+**Magazine Infos**. Les données sont stockées dans **Firebase Cloud Firestore**
+et synchronisées en temps réel. Le code suit l'architecture **MVC**.
 
-A brief description of what this project does and who it's for
+## Fonctionnalités
 
+- Page d'accueil du magazine avec menu latéral (Drawer)
+- Ajouter un rédacteur (nom, spécialité) avec validation du formulaire
+- Lister les rédacteurs en temps réel (`StreamBuilder`)
+- Modifier un rédacteur (formulaire prérempli)
+- Supprimer un rédacteur avec page de confirmation
 
-## 1. Présentation
+## Architecture MVC
 
-Cette application Flutter permet à l'éditeur en chef du magazine Magazine Infos de gérer ses rédacteurs : ajouter un nouveau rédacteur, afficher la liste de ceux déjà enregistrés, modifier leurs informations et les supprimer. Les données sont stockées localement grâce à une base SQLite, via le package sqflite, ce qui permet de conserver les informations même après fermeture de l'application.
-## 2. Structure du projet
-
+```
 lib/
-├── main.dart
-├── modele/
-│   └── redacteur.dart
-├── services/
-│   └── database_manager.dart
-└── views/
-    └── redacteur_interface.dart
+├── main.dart                        # Initialisation Firebase + MonApplication
+├── models/
+│   └── redacteur.dart               # Model : id, nom, specialite, fromFirestore(), toMap()
+├── controllers/
+│   └── redacteur_controller.dart    # Controller : seul accès à Firestore (CRUD)
+├── views/
+│   ├── page_accueil.dart
+│   ├── ajout_redacteur_page.dart
+│   ├── redacteur_info_page.dart
+│   ├── modifier_redacteur_page.dart
+│   └── supprimer_redacteur_page.dart
+└── widgets/
+    ├── section_titre.dart
+    ├── section_texte.dart
+    ├── section_icone.dart
+    └── section_service.dart
+```
 
-* main.dart : point d'entrée de l'application. Contient MonApplication, un StatelessWidget qui configure le MaterialApp et définit RedacteurInterface comme écran d'accueil.
+| Couche | Rôle | Règle respectée |
+|---|---|---|
+| **Model** | Représente un rédacteur et le convertit depuis/vers Firestore | Aucun widget, aucune navigation |
+| **Controller** | `redacteursStream`, `ajouterRedacteur`, `modifierRedacteur`, `supprimerRedacteur` | Toutes les opérations Firestore passent par lui |
+| **View** | Affiche les écrans et remonte les actions | Aucune requête Firestore directe |
 
-* modele/redacteur.dart : définit la classe Redacteur, qui représente un rédacteur (id, nom, prénom, email). Contient les méthodes toMap() et fromMap() pour convertir entre l'objet Dart et les lignes de la base SQLite.
+Le contrôleur est créé dans `PageAccueil` puis transmis aux autres pages par
+leur constructeur (injection de dépendance).
 
-* services/database_manager.dart : gère toute la communication avec la base de données locale (création, insertion, lecture, mise à jour, suppression).
+## Opérations CRUD
 
-* views/redacteur_interface.dart : écran principal (StatefulWidget). Contient le formulaire de saisie, le bouton d'ajout, la liste des rédacteurs et les boîtes de dialogue de modification/suppression.
-## Screenshots
+| Opération | Méthode du contrôleur | Page |
+|---|---|---|
+| Create | `ajouterRedacteur(nom, specialite)` | `AjoutRedacteurPage` |
+| Read | `redacteursStream` | `RedacteurInfoPage` |
+| Update | `modifierRedacteur(id, nom, specialite)` | `ModifierRedacteurPage` |
+| Delete | `supprimerRedacteur(id)` | `SupprimerRedacteurPage` |
 
-![App Screenshot](liste_reda.png,modifacation.png,suppression.png,apres_suppression.png)
+## Configuration Firebase
+
+1. Projet Firebase `activitefirebase` avec une base **Cloud Firestore**
+2. Collection `redacteurs` : chaque document contient `nom` (String) et
+   `specialite` (String) ; l'identifiant du document sert d'`id`
+3. Application Android enregistrée avec le package `com.example.gestion_redacteurs`
+4. Fichier `google-services.json` placé dans `android/app/`
+5. Plugin Google Services déclaré dans `android/settings.gradle.kts`
+   et appliqué dans `android/app/build.gradle.kts`
+6. Dépendances : `firebase_core` et `cloud_firestore`
+
+> Les règles Firestore sont en **mode test** (développement uniquement) ;
+> elles ne conviennent pas à une application publiée.
+
+## Exécuter l'application
+
+```bash
+flutter pub get
+flutter run
+```
+
+Prérequis : un émulateur ou un téléphone Android **avec accès à internet**,
+et le fichier `google-services.json` dans `android/app/`.
+
+## Tester
+
+```bash
+flutter test
+```
+
+## Captures d'écran
+
+### Accueil et menu
+
+<p align="center">
+  <img src="screenshots/01_accueil.jpg" width="230" alt="Accueil">
+  <img src="screenshots/02_drawer.jpg" width="230" alt="Menu Drawer">
+</p>
+
+### Ajout et liste
+
+<p align="center">
+  <img src="screenshots/03_ajout.jpg" width="230" alt="Ajout d'un rédacteur">
+  <img src="screenshots/04_liste.jpg" width="230" alt="Liste des rédacteurs">
+</p>
+
+### Modification et suppression
+
+<p align="center">
+  <img src="screenshots/05_modification.jpg" width="230" alt="Modification">
+  <img src="screenshots/06_suppression.jpg" width="230" alt="Suppression">
+</p>
+
+### Succès ajout,modification et suppression
+
+<p align="center">
+  <img src="screenshots/07_succès_ajout.jpg" width="230" alt="succès_ajout">
+  <img src="screenshots/08_succès_modif.jpg" width="230" alt="succès_modif">
+  <img src="screenshots/09_succès_sup.jpg" width="230" alt="succès_sup">
+</p>
 
 
-## 3. Base de données SQLite
+### Base Firestore
 
-La base est un fichier nommé redacteurs.db, ouvert avec openDatabase() (ou son équivalent web via sqflite_common_ffi_web). Elle contient une seule table :
+![Collection redacteurs dans Firestore](screenshots/10_firestore.png)
 
-CREATE TABLE redacteurs(
-    
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+## Auteur
 
-  nom TEXT,
-
-  prenom TEXT,
-
-  email TEXT
-);
-
-La création de la table se fait dans le callback onCreate, exécuté uniquement lors de la toute première ouverture de la base.
-
-
-## 4. Opérations CRUD
-
-Opération	Méthode	Description
-
-Create	insertRedacteur()	Ajoute un nouveau rédacteur dans la table
-
-Read	getAllRedacteurs()	Récupère tous les rédacteurs enregistrés
-
-Update	updateRedacteur()	Met à jour un rédacteur existant, identifié par son id
-
-Delete	deleteRedacteur()	Supprime un rédacteur à partir de son id
-
-Chaque opération d'écriture (ajout, modification, suppression) est suivie d'un rechargement de la liste (_chargerRedacteurs()) pour que l'affichage reste synchronisé avec la base.
-## 5. Concepts Flutter utilisés
-
-* StatefulWidget : widget dont l'affichage dépend de données qui peuvent changer dans le temps (ici, la liste des rédacteurs). Utilisé pour RedacteurInterface.
-
-* setState() : méthode qui informe Flutter qu'une donnée a changé et qu'il faut redessiner l'écran.
-
-* initState() : appelée une seule fois à la création du widget, avant le premier affichage. Utilisée ici pour charger automatiquement les rédacteurs existants au démarrage.
-
-* TextEditingController : objet qui relie un champ de saisie (TextField) à une variable, permettant de lire ou modifier son contenu.
-
-* ListView.builder : construit dynamiquement une liste défilante, en ne générant que les éléments visibles à l'écran (performant pour de grandes listes).
-
-* AlertDialog / showDialog() : affichent une boîte de dialogue par-dessus l'écran, utilisée ici pour la modification d'un rédacteur et la confirmation de suppression.
-
-* Future / async / await : gèrent les opérations asynchrones (accès à la base de données), qui prennent un temps indéterminé avant de renvoyer un résultat.
-## 6. Choix techniques
-
-* Le projet cible principalement Android/iOS/desktop (conforme aux maquettes du sujet). Une adaptation Flutter Web a été ajoutée via sqflite_common_ffi_web, qui remplace le moteur SQLite natif par un moteur basé sur IndexedDB dans le navigateur.
-
-* Aucune architecture complexe (pas de state management externe, pas de backend) : le projet reste centré sur Flutter + Dart + SQLite, conformément aux consignes.
-## Tech Stack
-
-**Client:** Flutter/Dart
-
-**Server:** SQLITE
-
-
-## Authors
-
-- [waotientraore](https://github.com/waotientraore/magazine-infos-gestion-redacteurs)
-
-Developpeur junior flutter
-
+WAOTIEN TRAORE : Cours Développement Mobile, niveau approfondi, Activité n°3
